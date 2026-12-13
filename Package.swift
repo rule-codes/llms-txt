@@ -3,7 +3,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "llmstxt-org-llms-txt",
+    name: "llms-txt",
     platforms: [
         .macOS(.v27),
         .iOS(.v27),
