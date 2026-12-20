@@ -30,21 +30,24 @@
 
         @Test
         func `Section init building links`() {
-            Self.record("Llmstxt.Section.init(_:links:)", expected: 2) {
+            Self.record("Llmstxt.Section.init(_: String, links: () -> Buffer<Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Llmstxt.Link>>.Linear)", expected: 2) {
                 Benchmark.consume(Llmstxt.Section("Docs") { Self.llmsLink })
             }
         }
 
         @Test
         func `File init building sections`() {
-            Self.record("Llmstxt.File.init(title:summary:details:sections:)", expected: 2) {
+            Self.record(
+                "Llmstxt.File.init(title: String, summary: String?, details: String?, sections: () -> Buffer<Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Llmstxt.Section>>.Linear)",
+                expected: 2
+            ) {
                 Benchmark.consume(Llmstxt.File(title: "rule.law") { Self.llmsSection })
             }
         }
 
         @Test
         func `File init parsing text`() {
-            Self.record("Llmstxt.File.init(parsing:)", expected: 26) {
+            Self.record("Llmstxt.File.init(parsing: some Swift.StringProtocol)", expected: 26) {
                 do throws(Llmstxt.File.Error) {
                     Benchmark.consume(try Llmstxt.File(parsing: Self.llmsText))
                 } catch {
@@ -55,7 +58,7 @@
 
         @Test
         func `File init parsing bytes`() {
-            Self.record("Llmstxt.File.init(parsing:)", expected: 26) {
+            Self.record("Llmstxt.File.init(parsing: some Swift.Collection<UInt8>)", expected: 26) {
                 do throws(Llmstxt.File.Error) {
                     Benchmark.consume(try Llmstxt.File(parsing: Self.llmsBytes))
                 } catch {
