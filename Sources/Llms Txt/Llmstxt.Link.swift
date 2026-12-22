@@ -1,7 +1,7 @@
 public import IETF_RFC_3986
 
 extension Llmstxt {
-    @frozen public struct Link: Sendable, Hashable {
+    @frozen public struct Link: Hashable {
         public var name: String
         public var url: IETF.RFC.`3986`.URI
         public var note: String?

@@ -5,7 +5,7 @@ public import Memory_Small
 public import Storage
 
 extension Llmstxt {
-    @frozen public struct File: Sendable, Hashable {
+    @frozen public struct File: Hashable {
         public var title: String
         public var summary: String?
         public var details: String?

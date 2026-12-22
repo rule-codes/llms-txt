@@ -225,3 +225,13 @@ extension `Llmstxt.File Tests`.Test.Integration {
         #expect(file.optional?.links.first?.note == nil)
     }
 }
+
+extension `Llmstxt.File Tests`.Test.Integration {
+    @Test
+    func `a file describes itself as its text, and a tab after a quote mark is not part of the summary`() throws {
+        let file = try Llmstxt.File(parsing: `Llmstxt.File Tests`.canonical)
+        #expect(try Llmstxt.File(parsing: String(describing: file)) == file)
+        let quoted = try Llmstxt.File(parsing: "# Title\n\n>\tSummary\n")
+        #expect(quoted.summary == "Summary")
+    }
+}
