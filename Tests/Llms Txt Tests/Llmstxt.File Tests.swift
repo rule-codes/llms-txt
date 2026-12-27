@@ -292,6 +292,19 @@ extension `Llmstxt.File Tests`.Test.`Edge Case` {
     }
 
     @Test
+    func `a blank line and a line indented by four spaces do not end a code block`() throws {
+        let file = try Llmstxt.File(parsing: "# T\n\n```\n\n    ```\n## code\n```\n## A\n")
+        #expect(file.details == "```\n\n    ```\n## code\n```")
+        #expect(file.sections.map(\.title) == ["A"])
+    }
+
+    @Test
+    func `a line indented by four spaces is text in the details and refused in a section`() throws {
+        #expect(try Llmstxt.File(parsing: "# T\n\n    - code\n").details == "    - code")
+        #expect(throws: Llmstxt.File.Error.content(line: 3)) { try Llmstxt.File(parsing: "# T\n## A\n    - [a](/a)\n") }
+    }
+
+    @Test
     func `two marks, or a backtick after the opening ones, do not open a code block`() throws {
         for line in ["``", "~~", "``` a`b"] {
             #expect(try Llmstxt.File(parsing: "# T\n\n\(line)\n## A\n").details == line)
