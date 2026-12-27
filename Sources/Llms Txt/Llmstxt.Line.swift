@@ -8,31 +8,16 @@ extension Llmstxt {
 }
 
 extension Llmstxt.Line {
-    static func split(_ bytes: [UInt8]) -> [Llmstxt.Line] {
+    static func split(_ bytes: ArraySlice<UInt8>) -> [Llmstxt.Line] {
         var lines: [Llmstxt.Line] = []
-        var start = bytes.startIndex
-        var index = bytes.startIndex
-        while index < bytes.endIndex {
-            switch bytes[index] {
-            case ASCII.Character.Control.lf:
-                lines.append(Llmstxt.Line(number: lines.count + 1, bytes: bytes[start..<index]))
-                index += 1
-                start = index
-
-            case ASCII.Character.Control.cr:
-                lines.append(Llmstxt.Line(number: lines.count + 1, bytes: bytes[start..<index]))
-                index += 1
-                if index < bytes.endIndex, bytes[index] == ASCII.Character.Control.lf {
-                    index += 1
-                }
-                start = index
-
-            default:
-                index += 1
+        var rest = bytes
+        while !rest.isEmpty {
+            let line = rest.prefix { $0 != ASCII.Character.Control.lf && $0 != ASCII.Character.Control.cr }
+            lines.append(Llmstxt.Line(number: lines.count + 1, bytes: line))
+            rest = rest.dropFirst(line.count)
+            if rest.popFirst() == ASCII.Character.Control.cr, rest.first == ASCII.Character.Control.lf {
+                rest = rest.dropFirst()
             }
-        }
-        if start < bytes.endIndex {
-            lines.append(Llmstxt.Line(number: lines.count + 1, bytes: bytes[start..<bytes.endIndex]))
         }
         return lines
     }
@@ -65,20 +50,10 @@ extension Llmstxt.Line {
         var content = rest.dropFirst(marks)
         if let first = content.first, !ASCII.Classification.isWhitespace(first) { return nil }
         content = content.trimmed
-        var closing = 0
-        while closing < content.count,
-            content[content.endIndex - closing - 1] == ASCII.Character.Graphic.numberSign
-        {
-            closing += 1
-        }
-        if closing == content.count {
-            content = content.prefix(0)
-        } else if closing > 0,
-            ASCII.Classification.isWhitespace(content[content.endIndex - closing - 1])
-        {
-            content = content.dropLast(closing).trimmed
-        }
-        return (marks, content)
+        var title = content
+        while title.last == ASCII.Character.Graphic.numberSign { title = title.dropLast() }
+        guard let last = title.last else { return (marks, title) }
+        return (marks, ASCII.Classification.isWhitespace(last) ? title.trimmed : content)
     }
 
     var isSetextUnderline: Bool {
@@ -117,20 +92,21 @@ extension Llmstxt.Line {
 
     var item: ArraySlice<UInt8>? {
         guard let rest = indented, let first = rest.first else { return nil }
-        let marker: Int
+        let content: ArraySlice<UInt8>
         if first == ASCII.Character.Graphic.hyphen || first == ASCII.Character.Graphic.asterisk
             || first == ASCII.Character.Graphic.plusSign
         {
-            marker = 1
+            content = rest.dropFirst()
         } else {
             let digits = rest.prefix(while: ASCII.Classification.isDigit).count
-            guard (1...9).contains(digits), rest.count > digits else { return nil }
-            let delimiter = rest[rest.startIndex + digits]
-            guard delimiter == ASCII.Character.Graphic.period || delimiter == ASCII.Character.Graphic.rightParenthesis
+            guard (1...9).contains(digits) else { return nil }
+            let ordered = rest.dropFirst(digits)
+            guard
+                ordered.first == ASCII.Character.Graphic.period
+                    || ordered.first == ASCII.Character.Graphic.rightParenthesis
             else { return nil }
-            marker = digits + 1
+            content = ordered.dropFirst()
         }
-        let content = rest.dropFirst(marker)
         if let next = content.first, !ASCII.Classification.isWhitespace(next) { return nil }
         return content.trimmed
     }

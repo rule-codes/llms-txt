@@ -235,3 +235,103 @@ extension `Llmstxt.File Tests`.Test.Integration {
         #expect(quoted.summary == "Summary")
     }
 }
+
+extension `Llmstxt.File Tests`.Test.`Edge Case` {
+
+    @Test
+    func `a heading may be indented by three spaces and not by four`() throws {
+        #expect(try Llmstxt.File(parsing: "   # Title\n").title == "Title")
+        #expect(throws: Llmstxt.File.Error.missingTitle) { try Llmstxt.File(parsing: "    # Title\n") }
+    }
+
+    @Test
+    func `six number signs make a heading and seven make text`() throws {
+        #expect(throws: Llmstxt.File.Error.heading(line: 3)) { try Llmstxt.File(parsing: "# T\n\n###### Six\n") }
+        #expect(try Llmstxt.File(parsing: "# T\n\n####### Seven\n").details == "####### Seven")
+    }
+
+    @Test(arguments: ["- item", "2. item", "```", "~~~", "=====", "-----"])
+    func `a line that starts another block ends the summary`(line: String) throws {
+        let file = try Llmstxt.File(parsing: "# T\n\n> Summary\n\(line)\n")
+        #expect(file.summary == "Summary")
+        #expect(file.details == line)
+    }
+
+    @Test
+    func `a section straight after the summary ends it`() throws {
+        let file = try Llmstxt.File(parsing: "# T\n> Summary\n## A\n")
+        #expect(file == Llmstxt.File(title: "T", summary: "Summary", sections: [Llmstxt.Section("A")]))
+    }
+
+    @Test(arguments: ["-", "="])
+    func `a line of one mark under text is a heading, and any other line is not`(mark: String) throws {
+        #expect(throws: Llmstxt.File.Error.heading(line: 4)) { try Llmstxt.File(parsing: "# T\n\nNotes\n\(mark)\n") }
+        #expect(try Llmstxt.File(parsing: "# T\n\nNotes\n\(mark)\(mark)x\n").details == "Notes\n\(mark)\(mark)x")
+        #expect(try Llmstxt.File(parsing: "# T\n\nNotes\n\n\(mark)\(mark)\n").details == "Notes\n\n\(mark)\(mark)")
+    }
+
+    @Test
+    func `a line under a list item, a quote or a code block does not make it a heading`() throws {
+        for block in ["- item\nmore", "Text\n\n> quote\nmore", "Text\n- item\nmore", "Text\n```\ncode\n```"] {
+            #expect(try Llmstxt.File(parsing: "# T\n\nIntro\n\n\(block)\n---\n").details == "Intro\n\n\(block)\n---")
+        }
+    }
+
+    @Test
+    func `text after a list is a paragraph again, so a line under it makes a heading`() {
+        #expect(throws: Llmstxt.File.Error.heading(line: 6)) { try Llmstxt.File(parsing: "# T\n\n- item\n\nNotes\n---\n") }
+    }
+
+    @Test
+    func `a code block ends only at its own mark, at least as long as it began`() throws {
+        for block in ["````\n```\n## code\n````", "~~~\n```\n## code\n~~~", "```\n``` x\n## code\n````", "``` a~b\n## code\n```", "~~~ a`b\n## code\n~~~"] {
+            let file = try Llmstxt.File(parsing: "# T\n\n\(block)\n## A\n")
+            #expect(file.details == block)
+            #expect(file.sections.map(\.title) == ["A"])
+        }
+    }
+
+    @Test
+    func `two marks, or a backtick after the opening ones, do not open a code block`() throws {
+        for line in ["``", "~~", "``` a`b"] {
+            #expect(try Llmstxt.File(parsing: "# T\n\n\(line)\n## A\n").details == line)
+        }
+    }
+
+    @Test
+    func `blank lines around the details are not part of them`() throws {
+        #expect(try Llmstxt.File(parsing: "\n \n# T\n\n\nNotes\n\n \t\n## A\n").details == "Notes")
+        #expect(try Llmstxt.File(parsing: "# T\n\n\n").details == nil)
+    }
+
+    @Test
+    func `a list number has one to nine digits, and a space follows every marker`() throws {
+        #expect(try Llmstxt.File(parsing: "# T\n## A\n123456789. [a](/a)\n").sections[0].links.map(\.name) == ["a"])
+        for line in ["1234567890. [a](/a)", "1.[a](/a)", "-[a](/a)", "1: [a](/a)", "1", ". [a](/a)"] {
+            #expect(throws: Llmstxt.File.Error.content(line: 3)) { try Llmstxt.File(parsing: "# T\n## A\n\(line)\n") }
+        }
+    }
+
+    @Test
+    func `number signs that stand against a word stay in a title, and those after a space go`() throws {
+        #expect(try Llmstxt.File(parsing: "# A ## B#\n").title == "A ## B#")
+        #expect(try Llmstxt.File(parsing: "# A \t##\n").title == "A")
+        #expect(try Llmstxt.File(parsing: "# T\n## A ##\n").sections.map(\.title) == ["A"])
+    }
+
+    @Test
+    func `every line ending counts one line`() {
+        for ending in ["\n", "\r", "\r\n"] {
+            #expect(throws: Llmstxt.File.Error.content(line: 4)) {
+                try Llmstxt.File(parsing: ["# T", "", "## A", "text"].joined(separator: ending))
+            }
+        }
+    }
+
+    @Test
+    func `a summary of several lines renders one quote mark a line`() throws {
+        let file = Llmstxt.File(title: "T", summary: "One\n\nTwo", details: "Notes")
+        #expect(file.description == "# T\n\n> One\n>\n> Two\n\nNotes\n")
+        #expect(try Llmstxt.File(parsing: file.bytes) == file)
+    }
+}

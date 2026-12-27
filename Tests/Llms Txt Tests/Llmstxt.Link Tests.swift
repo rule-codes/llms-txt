@@ -96,3 +96,50 @@ extension `Llmstxt.Link Tests`.Test.`Edge Case` {
         #expect(try Llmstxt.File(parsing: file.bytes) == file)
     }
 }
+
+extension `Llmstxt.Link Tests`.Test.`Edge Case` {
+
+    @Test(arguments: [
+        ("[Docs\\", Llmstxt.Link.Error.unclosedName),
+        ("[a [b](/a)", Llmstxt.Link.Error.unclosedName),
+        ("[a](", Llmstxt.Link.Error.unclosedURL),
+        ("[a](<", Llmstxt.Link.Error.unclosedURL),
+        ("[a](</a", Llmstxt.Link.Error.unclosedURL),
+        ("[a](</a\\", Llmstxt.Link.Error.unclosedURL),
+        ("[a](</a</b>)", Llmstxt.Link.Error.unclosedURL),
+        ("[a](</a\\>)", Llmstxt.Link.Error.unclosedURL),
+        ("[a](</a>", Llmstxt.Link.Error.unclosedURL),
+        ("[a](/a\\", Llmstxt.Link.Error.unclosedURL),
+        ("[a](/a\\)", Llmstxt.Link.Error.unclosedURL),
+        ("[a](/(a)", Llmstxt.Link.Error.unclosedURL),
+    ])
+    func `a link that ends too early is refused`(item: String, refusal: Llmstxt.Link.Error) {
+        #expect(`Llmstxt.Link Tests`.refusal(item) == refusal)
+    }
+
+    @Test
+    func `an escaped bracket or parenthesis does not close, and the URL then holds a backslash`() {
+        for item in ["[a](/a\\))", "[a](</a\\>>)"] {
+            guard case .invalidURL = `Llmstxt.Link Tests`.refusal(item) else {
+                Issue.record("expected invalidURL for \(item)")
+                continue
+            }
+        }
+    }
+
+    @Test
+    func `spaces around a URL are not part of it`() throws {
+        #expect(try `Llmstxt.Link Tests`.link("[a]( /a )")?.url.value == "/a")
+        #expect(try `Llmstxt.Link Tests`.link("[a]( </a> ): note")?.note == "note")
+    }
+
+    @Test
+    func `a URL with a parenthesis that never closes renders between angle brackets`() throws {
+        for path in ["/(a", "/a)(", "/a)(b)"] {
+            let link = Llmstxt.Link("a", try IETF.RFC.`3986`.URI(path), note: "Note")
+            let file = Llmstxt.File(title: "T", sections: [Llmstxt.Section("A", links: [link])])
+            #expect(file.description == "# T\n\n## A\n\n- [a](<\(path)>): Note\n")
+            #expect(try Llmstxt.File(parsing: file.bytes) == file)
+        }
+    }
+}

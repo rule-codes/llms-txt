@@ -36,18 +36,15 @@ extension Llmstxt.File: CustomStringConvertible {
 
 extension Llmstxt.Link {
     var markdown: String {
-        let url = url.value
-        var depth = 0
-        var balanced = true
-        for character in url.utf8 {
-            if character == ASCII.Character.Graphic.leftParenthesis { depth += 1 }
-            if character == ASCII.Character.Graphic.rightParenthesis {
-                depth -= 1
-                if depth < 0 { balanced = false }
-            }
-        }
-        let destination = balanced && depth == 0 ? url : "<\(url)>"
+        let destination = url.hasBalancedParentheses ? url.value : "<\(url.value)>"
         guard let note else { return "[\(name)](\(destination))" }
         return "[\(name)](\(destination)): \(note)"
+    }
+}
+
+extension IETF.RFC.`3986`.URI {
+    fileprivate var hasBalancedParentheses: Bool {
+        var parentheses = Llmstxt.Nesting.parentheses
+        return value.utf8.allSatisfy { parentheses.admits($0) } && parentheses.isBalanced
     }
 }

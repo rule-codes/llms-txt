@@ -8,16 +8,13 @@ extension Llmstxt.File {
     }
 
     private static func parse(_ bytes: [UInt8]) throws(Llmstxt.File.Error) -> Llmstxt.File {
-        var bytes = bytes
-        if bytes.starts(with: [0xEF, 0xBB, 0xBF]) {
-            bytes.removeFirst(3)
-        }
+        let content = bytes.starts(with: [0xEF, 0xBB, 0xBF]) ? bytes.dropFirst(3) : bytes[...]
         do throws(UTF8.ValidationError) {
-            _ = try UTF8Span(validating: bytes.span)
+            _ = try UTF8Span(validating: content.span)
         } catch {
             throw .invalidUTF8
         }
-        var parser = Llmstxt.Parser(lines: Llmstxt.Line.split(bytes))
+        var parser = Llmstxt.Parser(rest: ArraySlice(Llmstxt.Line.split(content)))
         return try parser.file()
     }
 }
