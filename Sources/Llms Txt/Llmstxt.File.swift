@@ -35,8 +35,8 @@ extension Llmstxt.File {
     ) {
         var buffer = content()
         var sections: [Llmstxt.Section] = []
-        while !buffer.isEmpty {
-            sections.append(buffer.remove(from: .front))
+        while let element = buffer.remove(from: .front) {
+            sections.append(element)
         }
         self.init(title: title, summary: summary, details: details, sections: sections)
     }
