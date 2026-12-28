@@ -1,9 +1,10 @@
 import ASCII
+public import Byte
 import IETF_RFC_3986
 
 extension Llmstxt.File {
-    public var bytes: [UInt8] {
-        Array(text.utf8)
+    public var bytes: [Byte] {
+        [Byte](utf8: text)
     }
 
     private var text: String {
@@ -45,6 +46,6 @@ extension Llmstxt.Link {
 extension IETF.RFC.`3986`.URI {
     fileprivate var hasBalancedParentheses: Bool {
         var parentheses = Llmstxt.Nesting.parentheses
-        return value.utf8.allSatisfy { parentheses.admits($0) } && parentheses.isBalanced
+        return value.utf8.allSatisfy { parentheses.admits(Byte(bitPattern: $0)) } && parentheses.isBalanced
     }
 }

@@ -1,3 +1,4 @@
+import Byte
 import IETF_RFC_3986
 import Llms_Txt
 import Testing
@@ -53,7 +54,7 @@ extension `Llmstxt.File Tests`.Test.Unit {
 
     @Test
     func `a canonical file renders back to the same bytes`() throws {
-        let bytes = Array(`Llmstxt.File Tests`.canonical.utf8)
+        let bytes = [Byte](utf8: `Llmstxt.File Tests`.canonical)
         #expect(try Llmstxt.File(parsing: bytes).bytes == bytes)
     }
 
@@ -87,7 +88,7 @@ extension `Llmstxt.File Tests`.Test.Unit {
     func `only the title is required`() throws {
         let file = try Llmstxt.File(parsing: "# Title\n")
         #expect(file == Llmstxt.File(title: "Title"))
-        #expect(file.bytes == Array("# Title\n".utf8))
+        #expect(file.bytes == [Byte](utf8: "# Title\n"))
     }
 
     @Test
@@ -118,15 +119,15 @@ extension `Llmstxt.File Tests`.Test.`Edge Case` {
 
     @Test
     func `a byte-order mark is skipped and never written`() throws {
-        let file = try Llmstxt.File(parsing: [0xEF, 0xBB, 0xBF] + Array("# Title\n".utf8))
+        let file = try Llmstxt.File(parsing: [Byte](utf8: "\u{FEFF}# Title\n"))
         #expect(file.title == "Title")
-        #expect(file.bytes == Array("# Title\n".utf8))
+        #expect(file.bytes == [Byte](utf8: "# Title\n"))
     }
 
     @Test
     func `bytes that are not UTF-8 are refused`() {
         #expect(throws: Llmstxt.File.Error.invalidUTF8) {
-            try Llmstxt.File(parsing: Array("# Title ".utf8) + [0xC3, 0x28])
+            try Llmstxt.File(parsing: [Byte](utf8: "# Title ") + [Byte](bitPatterns: [0xC3, 0x28] as [UInt8]))
         }
     }
 
@@ -134,7 +135,7 @@ extension `Llmstxt.File Tests`.Test.`Edge Case` {
     func `CRLF and CR end lines, and rendering writes LF`() throws {
         let file = try Llmstxt.File(parsing: "# T\r\n\r\n> S\r## A\r\n- [a](/a)")
         #expect(file == Llmstxt.File(title: "T", summary: "S", sections: [Llmstxt.Section("A", links: [Llmstxt.Link("a", try IETF.RFC.`3986`.URI("/a"))])]))
-        #expect(file.bytes == Array("# T\n\n> S\n\n## A\n\n- [a](/a)\n".utf8))
+        #expect(file.bytes == [Byte](utf8: "# T\n\n> S\n\n## A\n\n- [a](/a)\n"))
     }
 
     @Test
@@ -185,7 +186,7 @@ extension `Llmstxt.File Tests`.Test.`Edge Case` {
     func `every list marker is read, and rendering writes a hyphen`() throws {
         let file = try Llmstxt.File(parsing: "# T\n## A\n* [a](/a)\n+ [b](/b)\n1. [c](/c)\n2) [d](/d)\n")
         #expect(file.sections[0].links.map(\.name) == ["a", "b", "c", "d"])
-        #expect(file.bytes == Array("# T\n\n## A\n\n- [a](/a)\n- [b](/b)\n- [c](/c)\n- [d](/d)\n".utf8))
+        #expect(file.bytes == [Byte](utf8: "# T\n\n## A\n\n- [a](/a)\n- [b](/b)\n- [c](/c)\n- [d](/d)\n"))
     }
 
     @Test

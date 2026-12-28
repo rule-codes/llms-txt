@@ -1,6 +1,8 @@
+import ASCII
+
 extension Llmstxt {
     struct Fence {
-        let marker: UInt8
+        let marker: ASCII.Code
         let count: Int
     }
 }

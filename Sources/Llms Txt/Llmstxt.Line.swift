@@ -1,21 +1,22 @@
 import ASCII
+import Byte
 
 extension Llmstxt {
     struct Line {
         let number: Int
-        let bytes: ArraySlice<UInt8>
+        let bytes: ArraySlice<Byte>
     }
 }
 
 extension Llmstxt.Line {
-    static func split(_ bytes: ArraySlice<UInt8>) -> [Llmstxt.Line] {
+    static func split(_ bytes: ArraySlice<Byte>) -> [Llmstxt.Line] {
         var lines: [Llmstxt.Line] = []
         var rest = bytes
         while !rest.isEmpty {
-            let line = rest.prefix { $0 != ASCII.Character.Control.lf && $0 != ASCII.Character.Control.cr }
+            let line = rest.prefix { $0 != ASCII.Code.lf.byte && $0 != ASCII.Code.cr.byte }
             lines.append(Llmstxt.Line(number: lines.count + 1, bytes: line))
             rest = rest.dropFirst(line.count)
-            if rest.popFirst() == ASCII.Character.Control.cr, rest.first == ASCII.Character.Control.lf {
+            if rest.popFirst() == ASCII.Code.cr.byte, rest.first == ASCII.Code.lf.byte {
                 rest = rest.dropFirst()
             }
         }
@@ -28,10 +29,10 @@ extension Llmstxt.Line {
         bytes.allSatisfy(ASCII.Classification.isWhitespace)
     }
 
-    var indented: ArraySlice<UInt8>? {
+    var indented: ArraySlice<Byte>? {
         var rest = bytes
         var spaces = 0
-        while spaces < 3, rest.first == ASCII.SPACE.sp {
+        while spaces < 3, rest.first == ASCII.Code.sp.byte {
             rest = rest.dropFirst()
             spaces += 1
         }
@@ -43,58 +44,60 @@ extension Llmstxt.Line {
 }
 
 extension Llmstxt.Line {
-    var heading: (level: Int, content: ArraySlice<UInt8>)? {
+    var heading: (level: Int, content: ArraySlice<Byte>)? {
         guard let rest = indented else { return nil }
-        let marks = rest.prefix(while: { $0 == ASCII.Character.Graphic.numberSign }).count
+        let marks = rest.prefix(while: { $0 == ASCII.Code.numberSign.byte }).count
         guard (1...6).contains(marks) else { return nil }
         var content = rest.dropFirst(marks)
         if let first = content.first, !ASCII.Classification.isWhitespace(first) { return nil }
         content = content.trimmed
         var title = content
-        while title.last == ASCII.Character.Graphic.numberSign { title = title.dropLast() }
+        while title.last == ASCII.Code.numberSign.byte { title = title.dropLast() }
         guard let last = title.last else { return (marks, title) }
         return (marks, ASCII.Classification.isWhitespace(last) ? title.trimmed : content)
     }
 
     var isSetextUnderline: Bool {
         guard let rest = indented?.trimmed, let first = rest.first else { return false }
-        guard first == ASCII.Character.Graphic.equalsSign || first == ASCII.Character.Graphic.hyphen else {
+        guard first == ASCII.Code.equalsSign.byte || first == ASCII.Code.hyphen.byte else {
             return false
         }
         return rest.allSatisfy { $0 == first }
     }
 
     var fence: Llmstxt.Fence? {
-        guard let rest = indented, let first = rest.first else { return nil }
-        guard first == ASCII.Character.Graphic.leftSingleQuotationMark || first == ASCII.Character.Graphic.tilde
-        else { return nil }
-        let count = rest.prefix(while: { $0 == first }).count
-        guard count >= 3 else { return nil }
-        if first == ASCII.Character.Graphic.leftSingleQuotationMark, rest.dropFirst(count).contains(first) {
-            return nil
+        guard let rest = indented else { return nil }
+        let marker: ASCII.Code
+        switch rest.first {
+        case ASCII.Code.graveAccent.byte: marker = .graveAccent
+        case ASCII.Code.tilde.byte: marker = .tilde
+        default: return nil
         }
-        return Llmstxt.Fence(marker: first, count: count)
+        let count = rest.prefix(while: { $0 == marker.byte }).count
+        guard count >= 3 else { return nil }
+        if marker == .graveAccent, rest.dropFirst(count).contains(marker.byte) { return nil }
+        return Llmstxt.Fence(marker: marker, count: count)
     }
 
     func closes(_ fence: Llmstxt.Fence) -> Bool {
         guard let rest = indented?.trimmed else { return false }
-        return rest.count >= fence.count && rest.allSatisfy { $0 == fence.marker }
+        return rest.count >= fence.count && rest.allSatisfy { $0 == fence.marker.byte }
     }
 
-    var quoted: ArraySlice<UInt8>? {
-        guard let rest = indented, rest.first == ASCII.Character.Graphic.greaterThanSign else { return nil }
+    var quoted: ArraySlice<Byte>? {
+        guard let rest = indented, rest.first == ASCII.Code.greaterThanSign.byte else { return nil }
         let content = rest.dropFirst()
-        if let first = content.first, first == ASCII.SPACE.sp || first == ASCII.Character.Control.htab {
+        if let first = content.first, first == ASCII.Code.sp.byte || first == ASCII.Code.htab.byte {
             return content.dropFirst()
         }
         return content
     }
 
-    var item: ArraySlice<UInt8>? {
+    var item: ArraySlice<Byte>? {
         guard let rest = indented, let first = rest.first else { return nil }
-        let content: ArraySlice<UInt8>
-        if first == ASCII.Character.Graphic.hyphen || first == ASCII.Character.Graphic.asterisk
-            || first == ASCII.Character.Graphic.plusSign
+        let content: ArraySlice<Byte>
+        if first == ASCII.Code.hyphen.byte || first == ASCII.Code.asterisk.byte
+            || first == ASCII.Code.plusSign.byte
         {
             content = rest.dropFirst()
         } else {
@@ -102,8 +105,8 @@ extension Llmstxt.Line {
             guard (1...9).contains(digits) else { return nil }
             let ordered = rest.dropFirst(digits)
             guard
-                ordered.first == ASCII.Character.Graphic.period
-                    || ordered.first == ASCII.Character.Graphic.rightParenthesis
+                ordered.first == ASCII.Code.period.byte
+                    || ordered.first == ASCII.Code.rightParenthesis.byte
             else { return nil }
             content = ordered.dropFirst()
         }
@@ -116,8 +119,8 @@ extension Llmstxt.Line {
     }
 }
 
-extension ArraySlice<UInt8> {
-    var trimmed: ArraySlice<UInt8> {
+extension ArraySlice<Byte> {
+    var trimmed: ArraySlice<Byte> {
         var result = self
         while let first = result.first, ASCII.Classification.isWhitespace(first) {
             result = result.dropFirst()

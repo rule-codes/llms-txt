@@ -1,16 +1,24 @@
+public import Byte
+
 extension Llmstxt.File {
     public init(parsing text: some Swift.StringProtocol) throws(Llmstxt.File.Error) {
-        self = try Self.parse(Array(text.utf8))
+        self = try Self.parse([Byte](bitPatterns: text.utf8))
     }
 
-    public init(parsing bytes: some Swift.Collection<UInt8>) throws(Llmstxt.File.Error) {
+    public init(parsing bytes: some Swift.Collection<Byte>) throws(Llmstxt.File.Error) {
         self = try Self.parse(Array(bytes))
     }
 
-    private static func parse(_ bytes: [UInt8]) throws(Llmstxt.File.Error) -> Llmstxt.File {
-        let content = bytes.starts(with: [0xEF, 0xBB, 0xBF]) ? bytes.dropFirst(3) : bytes[...]
+    private static let mark = [Byte](utf8: "\u{FEFF}")
+
+    private static func parse(_ bytes: [Byte]) throws(Llmstxt.File.Error) -> Llmstxt.File {
+        let content = bytes.starts(with: mark) ? bytes.dropFirst(mark.count) : bytes[...]
         do throws(UTF8.ValidationError) {
-            _ = try UTF8Span(validating: content.span)
+            try content.span.withUnsafeBufferPointer { bytes throws(UTF8.ValidationError) in
+                try unsafe bytes.withMemoryRebound(to: UInt8.self) { units throws(UTF8.ValidationError) in
+                    _ = try UTF8Span(validating: unsafe units.span)
+                }
+            }
         } catch {
             throw .invalidUTF8
         }

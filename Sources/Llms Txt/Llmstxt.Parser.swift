@@ -1,3 +1,5 @@
+import Byte
+
 extension Llmstxt {
     struct Parser {
         var rest: ArraySlice<Llmstxt.Line>
@@ -9,7 +11,7 @@ extension Llmstxt.Parser {
         while let line = rest.first, line.isBlank { rest = rest.dropFirst() }
     }
 
-    private static func text(_ lines: some Swift.Collection<ArraySlice<UInt8>>) -> String {
+    private static func text(_ lines: some Swift.Collection<ArraySlice<Byte>>) -> String {
         lines.map { String(decoding: $0, as: UTF8.self) }.joined(separator: "\n")
     }
 }
@@ -44,7 +46,7 @@ extension Llmstxt.Parser {
 extension Llmstxt.Parser {
     private mutating func summary() throws(Llmstxt.File.Error) -> String? {
         guard let first = rest.first, first.quoted != nil else { return nil }
-        var content: [ArraySlice<UInt8>] = []
+        var content: [ArraySlice<Byte>] = []
         while let line = rest.first, !line.isBlank {
             if let quoted = line.quoted {
                 content.append(quoted)

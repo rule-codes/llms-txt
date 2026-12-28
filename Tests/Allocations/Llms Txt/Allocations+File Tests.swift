@@ -1,5 +1,6 @@
 #if (os(macOS) || os(Linux)) && !DEBUG
     import Benchmark
+    import Byte
     import IETF_RFC_3986
     import Llms_Txt
     import Testing
@@ -19,7 +20,7 @@
 
         static let llmsText = "# rule.law\n\n> Rules.\n\n## Docs\n\n- [Apps](https://rule.law/apps.md)\n"
 
-        static let llmsBytes = Array(Self.llmsText.utf8)
+        static let llmsBytes = [Byte](utf8: Self.llmsText)
 
         @Test
         func `Link init`() {
@@ -58,7 +59,7 @@
 
         @Test
         func `File init parsing bytes`() {
-            Self.record("Llmstxt.File.init(parsing: some Swift.Collection<UInt8>)", expected: 26) {
+            Self.record("Llmstxt.File.init(parsing: some Swift.Collection<Byte>)", expected: 26) {
                 do throws(Llmstxt.File.Error) {
                     Benchmark.consume(try Llmstxt.File(parsing: Self.llmsBytes))
                 } catch {

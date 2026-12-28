@@ -1,12 +1,13 @@
 import ASCII
+import Byte
 
 extension Llmstxt {
     struct Nesting {
-        let open: UInt8
-        let close: UInt8
+        let open: ASCII.Code
+        let close: ASCII.Code
         private var depth = 0
 
-        init(open: UInt8, close: UInt8) {
+        init(open: ASCII.Code, close: ASCII.Code) {
             self.open = open
             self.close = close
         }
@@ -15,19 +16,19 @@ extension Llmstxt {
 
 extension Llmstxt.Nesting {
     static var parentheses: Self {
-        Self(open: ASCII.Character.Graphic.leftParenthesis, close: ASCII.Character.Graphic.rightParenthesis)
+        Self(open: .leftParenthesis, close: .rightParenthesis)
     }
 
     static var brackets: Self {
-        Self(open: ASCII.Character.Graphic.leftBracket, close: ASCII.Character.Graphic.rightBracket)
+        Self(open: .leftBracket, close: .rightBracket)
     }
 
     var isBalanced: Bool { depth == 0 }
 
-    mutating func admits(_ byte: UInt8) -> Bool {
-        if byte == open {
+    mutating func admits(_ byte: Byte) -> Bool {
+        if byte == open.byte {
             depth += 1
-        } else if byte == close {
+        } else if byte == close.byte {
             guard depth > 0 else { return false }
             depth -= 1
         }

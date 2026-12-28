@@ -16,6 +16,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/ascii", branch: "main"),
+        .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main"),
         .package(url: "https://github.com/rule-codes/builder", branch: "main"),
         .package(url: "https://github.com/rule-codes/buffer", branch: "main", traits: ["Linear"]),
@@ -31,6 +32,7 @@ let package = Package(
             name: "Llms Txt",
             dependencies: [
                 .product(name: "ASCII", package: "ascii"),
+                .product(name: "Byte", package: "byte"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "Builder", package: "builder"),
                 .product(name: "Buffer Linear", package: "buffer"),
@@ -43,6 +45,7 @@ let package = Package(
             name: "Llms Txt Tests",
             dependencies: [
                 .target(name: "Llms Txt"),
+                .product(name: "Byte", package: "byte"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
             ]
         ),

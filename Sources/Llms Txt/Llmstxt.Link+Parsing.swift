@@ -1,9 +1,10 @@
 import ASCII
+import Byte
 import IETF_RFC_3986
 
 extension Llmstxt.Link {
-    init(item content: ArraySlice<UInt8>) throws(Llmstxt.Link.Error) {
-        guard content.first == ASCII.Character.Graphic.leftBracket else { throw .missingLink }
+    init(item content: ArraySlice<Byte>) throws(Llmstxt.Link.Error) {
+        guard content.first == ASCII.Code.leftBracket.byte else { throw .missingLink }
         var rest = content.dropFirst()
         var brackets = Llmstxt.Nesting.brackets
         let name = rest.unescapedPrefix { brackets.admits($0) }
@@ -11,8 +12,8 @@ extension Llmstxt.Link {
         guard !rest.isEmpty else { throw .unclosedName }
         guard !name.trimmed.isEmpty else { throw .emptyName }
         rest = rest.dropFirst()
-        guard rest.first == ASCII.Character.Graphic.leftParenthesis else { throw .missingURL }
-        let destination: ArraySlice<UInt8>
+        guard rest.first == ASCII.Code.leftParenthesis.byte else { throw .missingURL }
+        let destination: ArraySlice<Byte>
         (destination, rest) = try Self.destination(in: rest.dropFirst())
         guard !destination.isEmpty else { throw .missingURL }
         let url: IETF.RFC.`3986`.URI
@@ -24,7 +25,7 @@ extension Llmstxt.Link {
         rest = rest.trimmed
         var note: String?
         if let first = rest.first {
-            guard first == ASCII.Character.Graphic.colon else { throw .textAfterLink }
+            guard first == ASCII.Code.colon.byte else { throw .textAfterLink }
             let text = rest.dropFirst().trimmed
             guard !text.isEmpty else { throw .emptyNote }
             note = String(decoding: text, as: UTF8.self)
@@ -35,17 +36,17 @@ extension Llmstxt.Link {
 
 extension Llmstxt.Link {
     private static func destination(
-        in content: ArraySlice<UInt8>
-    ) throws(Llmstxt.Link.Error) -> (ArraySlice<UInt8>, rest: ArraySlice<UInt8>) {
+        in content: ArraySlice<Byte>
+    ) throws(Llmstxt.Link.Error) -> (ArraySlice<Byte>, rest: ArraySlice<Byte>) {
         var rest = content.drop(while: ASCII.Classification.isWhitespace)
-        let destination: ArraySlice<UInt8>
-        if rest.first == ASCII.Character.Graphic.lessThanSign {
+        let destination: ArraySlice<Byte>
+        if rest.first == ASCII.Code.lessThanSign.byte {
             rest = rest.dropFirst()
             destination = rest.unescapedPrefix {
-                $0 != ASCII.Character.Graphic.greaterThanSign && $0 != ASCII.Character.Graphic.lessThanSign
+                $0 != ASCII.Code.greaterThanSign.byte && $0 != ASCII.Code.lessThanSign.byte
             }
             rest = rest.dropFirst(destination.count)
-            guard rest.first == ASCII.Character.Graphic.greaterThanSign else { throw .unclosedURL }
+            guard rest.first == ASCII.Code.greaterThanSign.byte else { throw .unclosedURL }
             rest = rest.dropFirst()
         } else {
             var parentheses = Llmstxt.Nesting.parentheses
@@ -55,20 +56,20 @@ extension Llmstxt.Link {
             rest = rest.dropFirst(destination.count)
         }
         rest = rest.drop(while: ASCII.Classification.isWhitespace)
-        guard rest.first == ASCII.Character.Graphic.rightParenthesis else { throw .unclosedURL }
+        guard rest.first == ASCII.Code.rightParenthesis.byte else { throw .unclosedURL }
         return (destination, rest.dropFirst())
     }
 }
 
-extension ArraySlice<UInt8> {
-    fileprivate func unescapedPrefix(while admits: (UInt8) -> Bool) -> ArraySlice<UInt8> {
+extension ArraySlice<Byte> {
+    fileprivate func unescapedPrefix(while admits: (Byte) -> Bool) -> ArraySlice<Byte> {
         var isEscaped = false
         return prefix { byte in
             if isEscaped {
                 isEscaped = false
                 return true
             }
-            isEscaped = byte == ASCII.Character.Graphic.reverseSolidus
+            isEscaped = byte == ASCII.Code.reverseSolidus.byte
             return admits(byte)
         }
     }
